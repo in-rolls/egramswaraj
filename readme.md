@@ -6,17 +6,18 @@ We scrape the [expenditure reports](https://egramswaraj.gov.in/RecExpReportNew.d
 
 A survey of eGramSwaraj's elected-representative (ER) data, made for a quota study
 that needs, per gram panchayat (GP) and per election, the head seat's reservation
-and the winner. Nothing here is a bulk collection.
+and the winner. The survey used a sample. See the October 20 collection below for coverage.
 
 ### What it has and does not have
 
-For each GP, the people elected in the **current term**, six fields each:
+The site lists representatives by GP, with six fields each:
 `electedname, designationname, wardName, gender, mobno, emailid` (phone and email
 masked by the site; both are removed from the files committed here).
 
 - **No seat reservation and no caste category**, for the seat or the person.
-- **No election year and no history.** The `year` parameter changes only the GP
-  count; ER counts are identical for 2018, 2022 and 2026.
+- **No election year in the member records.** The state reports for 2018,
+  2022 and 2026 give different GP totals but identical GP-level ER counts
+  by state. The counts cannot tell us which term a person served.
 - **GP code is the LGD code**: 7 of 7 sampled codes matched the India Data Portal's
   LGD mirror (March 2023) by name, block and state.
 - Coverage (state-level response, `raw/egs_ER_stateGp.json`): 24 states, about
@@ -27,8 +28,8 @@ masked by the site; both are removed from the files committed here).
 - Rows seen that need care: a male-named sarpanch coded female (Mandla, MP);
   administrators ("VAHIVATDAR", "TALATI") listed beside sarpanches (Gujarat).
 
-Use: current-term head name, sex and LGD code, joinable to a state election
-commission's reservation list. Reservation must come from the state commission.
+Use the listed head name, gender and LGD code as a starting point. Check
+the winner, term and reservation against state election commission records.
 
 ### Endpoints
 
@@ -49,11 +50,13 @@ block codes.
 A full sweep is about 175,000 requests; at the measured 7.5 s each, about 15 days
 sequentially and 350 MB.
 
-### Full collection (2026-10-20)
+### Collection (2026-10-20)
 
-`bin/collect_er.py` ran from a VM in Mumbai, 18-20 October 2026, and finished
-with no failed requests. `raw/er_2026-10-20.tgz` (37 MB, SHA-256 in the
-`.sha256` beside it) holds every response, contact fields removed, and the
+`bin/collect_er.py` ran from a VM in Mumbai, 18-20 October 2026, and saved
+member responses for all 148,495 GPs with positive counts in the GP lists.
+The log records 176 failed attempts. For 34 block lists the primary endpoint
+never succeeded, but the alternative returned a response. `raw/er_2026-10-20.tgz` (37 MB, SHA-256 in the
+`.sha256` beside it) holds the saved JSON, contact fields removed, and the
 request log (`er/log.jsonl`: URL, time, status, bytes, SHA-256).
 
     tar xzf raw/er_2026-10-20.tgz -C /tmp
@@ -80,6 +83,58 @@ Care: Maharashtra lists about 4 members per GP against at least 7 seats, and
 the site's own counts agree, so the site is incomplete there; Bihar's district
 member counts match the site's in 5% of districts.
 
+#### Which GPs reached the tables?
+
+In the archive, 24 states and territories report GP representatives at the
+state level (168,307 GPs and 1,594,161 representatives). Only **21** have
+rows in the GP lists. Mizoram returned an empty district list. Manipur
+returned empty block lists for all six districts with positive counts.
+Tamil Nadu had no positive district counts, down from nine in the survey.
+The 18,288 difference between state totals and listed GPs measures disagreement
+between reports. It cannot tell us how many elected councils are missing.
+
+Districts and blocks show the number followed out of the number listed.
+The collector follows districts with positive GP representative counts
+and skips blocks with explicit zero counts. It keeps blocks with unknown
+counts. In two-tier states it requests GP lists directly by district.
+The last three columns count GPs. Of those listed, 1,524 had a zero
+count and were never requested. Every fetched GP returned at least one row.
+
+| State or territory | State GP total | Districts | Blocks | Listed | Fetched | Count differs |
+|---|---:|---:|---:|---:|---:|---:|
+| Andaman And Nicobar Islands | 70 | 2/2 | 7/7 | 70 | 70 | 1 |
+| Arunachal Pradesh | 2,108 | 27/27 | direct | 2,108 | 2,103 | 0 |
+| Assam | 2,657 | 27/30 | 182/182 | 2,192 | 2,159 | 0 |
+| Bihar | 8,051 | 38/38 | 533/534 | 8,051 | 7,989 | 505 |
+| Chhattisgarh | 11,691 | 33/33 | 146/146 | 11,691 | 11,504 | 0 |
+| Goa | 191 | 2/2 | direct | 191 | 185 | 1 |
+| Gujarat | 14,608 | 34/34 | 263/263 | 14,608 | 14,532 | 0 |
+| Haryana | 6,230 | 22/22 | 143/143 | 6,230 | 6,161 | 1 |
+| Himachal Pradesh | 3,758 | 12/12 | 90/92 | 3,705 | 3,667 | 0 |
+| Jharkhand | 4,345 | 24/24 | 264/264 | 4,345 | 4,336 | 24 |
+| Kerala | 941 | 14/14 | 152/152 | 941 | 934 | 0 |
+| Madhya Pradesh | 23,011 | 52/52 | 313/313 | 23,011 | 22,944 | 29 |
+| Maharashtra | 28,090 | 34/34 | 351/351 | 28,090 | 27,848 | 0 |
+| Manipur | 3,811 | 6/12 | 0/0 | 0 | 0 | 0 |
+| Mizoram | 830 | 0/0 | 0/0 | 0 | 0 | 0 |
+| Odisha | 6,749 | 30/30 | 314/314 | 6,749 | 6,681 | 14 |
+| Punjab | 13,236 | 23/23 | 155/160 | 13,236 | 13,216 | 0 |
+| Sikkim | 199 | 6/6 | direct | 199 | 197 | 0 |
+| Tamil Nadu | 12,571 | 0/37 | 0/0 | 0 | 0 | 0 |
+| Telangana | 12,760 | 31/31 | 565/565 | 12,760 | 12,717 | 0 |
+| The Dadra And Nagar Haveli And Daman And Diu | 50 | 3/3 | direct | 50 | 49 | 0 |
+| Tripura | 1,194 | 8/9 | 35/35 | 640 | 600 | 0 |
+| Uttarakhand | 7,817 | 13/13 | 95/95 | 7,817 | 7,668 | 0 |
+| West Bengal | 3,339 | 22/23 | 344/345 | 3,335 | 2,935 | 0 |
+
+The GP lists report 1,547,479 representatives. The responses contain
+1,544,524 rows before cleaning. Of the 575 GPs where the counts differ,
+574 returned fewer rows and one returned one extra. Bihar accounts for
+505 differences (146,382 listed, 143,619 returned). To flag discrepancies
+before selecting GPs, compare `members_parsed` with `site_er_count`
+where `members_parsed` is present. The single-head join below keeps
+148,489 GPs, including all 575 with count discrepancies.
+
 ### Files
 
 - `samples/sample_heads_OD_MP_PB.csv`: 60 heads, 20 GPs each in Odisha (Anugul),
@@ -88,7 +143,7 @@ member counts match the site's in 5% of districts.
 - `raw/`: the responses looked at, with `mobno` and `emailid` removed.
 - `log.tsv`: every request (URL, UTC time, status, sha256 of the response **as
   received**, before the contact fields were removed).
-- `bin/collect_er.py`: the full collector (every GP's elected representatives, state by state; resumable; drops the masked contact fields as it saves). Run on a VM in India: `python3 bin/collect_er.py --out er --workers 3`.
+- `bin/collect_er.py`: the collector (follows the listings above, state by state, resumes and drops masked contact fields). Run on a VM in India: `python3 bin/collect_er.py --out er --workers 3`.
 - `bin/`: the survey scripts. They route through a SOCKS proxy at localhost:1080
   (an SSH tunnel to a VM in India) and cache each response under `raw/`.
 

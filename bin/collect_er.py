@@ -1,4 +1,4 @@
-"""Collect every gram panchayat's elected representatives from eGramSwaraj.
+"""Collect representatives for gram panchayats with positive eGramSwaraj listings.
 
     python3 bin/collect_er.py --out er --workers 3
 
