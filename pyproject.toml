@@ -2,7 +2,7 @@
 name = "egramswaraj"
 version = "0.1.0"
 description = "Collect and parse eGramSwaraj elected-representative data"
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 dependencies = [
     "pandas>=3.0.6",
     "pandera[frictionless]>=0.34.1",
